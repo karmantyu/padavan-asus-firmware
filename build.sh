@@ -14,6 +14,12 @@ if [[ ! -e toolchain/out ]]; then ln -s "$tc" toolchain/out; fi
 test "$(realpath toolchain/out)" = "$tc"
 cd trunk
 cp "$here/configs/$model.config" .config
+die(){ echo "$*" >&2; exit 1; }
+if [[ $model == RT-N56U ]]; then
+    export KBUILD_BUILD_USER=build KBUILD_BUILD_HOST=padavan-linux
+    export PADAVAN_LZMA="$PWD/tools/lzma/lzma"
+    bash "$here/tools/prepare-n56u.sh"
+fi
 web=user/www/n56u_ribbon_fixed
 logo=user/www/logo/padavan.png
 test -s "$logo" || die "Hiányzik a Padavan-logó."

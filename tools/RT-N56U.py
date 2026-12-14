@@ -3,23 +3,24 @@
 import argparse, hashlib, lzma, os, re, stat, struct, subprocess, tempfile, zlib
 from pathlib import Path
 
-OFFSET = 1093392
+
 LIMIT = 7929856
-HOME = re.compile(rb"/home/[^/\x00\s]+/(?=(?:asus-build-[A-Za-z0-9]+/|padavan/|RT288x_SDK/))")
-RPATH = {'sbin/'+p for p in ('parted','exportfs','rpc.mountd','rpc.nfsd')}
-RPATH.remove("sbin/parted")
+HOME = re.compile(rb"/home/[^/\x00\s]+/(?:padavan/n56u-awg1m-[A-Za-z0-9]+/|asus-build-[A-Za-z0-9]+/|padavan/|RT288x_SDK/)")
+RPATH = {'sbin/'+p for p in ('exportfs','rpc.mountd','rpc.nfsd')}
 def require(cond, msg):
     if not cond:
         raise ValueError(msg)
 
 def check(b):
+    OFFSET = struct.unpack_from(">I",b,60)[0]
+    require(64 < OFFSET < len(b) and OFFSET % 16 == 0,"kernel alignment")
     h = bytearray(b[:64])
     magic, crc, _, size, _, _, data_crc = struct.unpack_from('>7I',h)
     h[4:8] = bytes(4)
     require(magic==0x27051956 and zlib.crc32(h)==crc and h[36:48].rstrip(bytes(1))==b'RT-N56U', 'header')
     require(len(b)==size+64<=LIMIT and zlib.crc32(b[64:])==data_crc, 'size/CRC')
     require(h[60:]==struct.pack('>I',OFFSET) and b[OFFSET:OFFSET+4]==b'hsqs', 'layout')
-    require(struct.unpack_from('<I',b,OFFSET+12)[0]==131072 and struct.unpack_from('<H',b,OFFSET+20)[0]==4, 'SquashFS')
+    require(struct.unpack_from('<I',b,OFFSET+12)[0]==1048576 and struct.unpack_from('<H',b,OFFSET+20)[0]==4, 'SquashFS')
     kernel = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE)
     code = kernel.decompress(b[64:OFFSET],max_length=32<<20)
     require(kernel.eof and not HOME.search(code), 'kernel')
@@ -82,7 +83,7 @@ def inventory(root, edit=False):
                 require(b'RPATH' not in dynamic and b'RUNPATH' not in dynamic,name)
         items[name] = (st.st_mode,int(st.st_mtime),value)
 
-    require(RPATH.union({'usr/sbin/u2ec'})<=items.keys(),'missing components')
+    require(RPATH.union({'usr/sbin/u2ec','usr/sbin/wg','usr/bin/openssl','lib/libcrypto.so.3','lib/libssl.so.3'})<=items.keys(),'missing components')
     return items
 
 def unpack(fs,root):
@@ -91,6 +92,29 @@ def unpack(fs,root):
 def modes(fs):
     rows=subprocess.check_output(['unsquashfs','-lln',fs]).splitlines()
     return sorted((r.split()[0],r.split()[1],r.split(None,5)[5]) for r in rows if r.strip())
+
+def kernel_prefix(image,d):
+    offset = struct.unpack_from(">I",image,60)[0]
+    dec = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE)
+    raw = dec.decompress(image[64:offset],max_length=32<<20)
+    require(dec.eof and set(dec.unused_data) <= {255}, "kernel padding")
+    ids = re.findall(rb'Linux version 3\.4\.113 \(([^()\s\x00]+@[^()\s\x00]+)\)',raw)
+    require(len(ids)==1 and raw.count(ids[0])==2, "unexpected builder fields")
+    if ids[0]==b'build@padavan-linux':
+        return bytearray(image[:offset]),raw
+    require(len(ids[0])==len(b'build@padavan-linux'), "unexpected builder length")
+    def compress(name,src):
+        (d/name).write_bytes(src)
+        dest=d/(name+'.lzma')
+        subprocess.run([os.environ['PADAVAN_LZMA'],'e','-a1','-d25',d/name,dest],
+                       check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        return dest.read_bytes()
+    require(compress("original",raw)+dec.unused_data==image[64:offset],"encoder mismatch")
+    neutral=raw.replace(ids[0],b'build@padavan-linux')
+    prefix=bytearray(image[:64])+compress("neutral",neutral)
+    prefix.extend(bytes([255])*(-len(prefix)%16))
+    struct.pack_into('>I',prefix,60,len(prefix))
+    return prefix,neutral
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -106,15 +130,16 @@ def main():
         (d/'in').write_bytes(fs)
         unpack(d/'in',d/'root')
         expected=inventory(d/'root',True)
-        subprocess.run(['mksquashfs',d/'root',d/'out','-comp','xz','-b','131072','-noI',
+        subprocess.run(['mksquashfs',d/'root',d/'out','-comp','xz','-b','1048576','-Xe','-Xlc','1','-Xlp','2','-tailends',
                         '-noappend','-all-root','-no-exports','-no-xattrs','-nopad','-no-progress',
                         '-processors','2','-mkfs-time',str(struct.unpack_from('<I',fs,8)[0])],check=True)
-        result=bytearray(image[:OFFSET])+(d/'out').read_bytes()
+        prefix,neutral=kernel_prefix(image,d)
+        result=prefix+(d/'out').read_bytes()
         struct.pack_into('>I',result,12,len(result)-64)
         struct.pack_into('>I',result,24,zlib.crc32(result[64:]))
         result[4:8]=bytes(4)
         struct.pack_into('>I',result,4,zlib.crc32(result[:64]))
-        require(result[64:OFFSET]==image[64:OFFSET] and check(result)==(d/'out').read_bytes(),'layout')
+        require(lzma.decompress(result[64:len(prefix)],format=lzma.FORMAT_ALONE)==neutral and check(result)==(d/'out').read_bytes(),'layout')
         require(modes(d/'in')==modes(d/'out'),'mode, owner or path changed')
         unpack(d/'out',d/'verify')
         actual=inventory(d/'verify')
