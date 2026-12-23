@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [RT-N56U, RT-AC1200GU]
+        variant: ${{ fromJSON(contains(github.event.head_commit.message, '[ac-only]') && '["RT-AC1200GU"]' || '["RT-N56U","RT-AC1200GU"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +23,24 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15 update -qq
           sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15 install -y --no-install-recommends autoconf automake autopoint cmake bison build-essential flex gawk gettext git gperf libtool libtool-bin pkg-config fakeroot kmod cpio doxygen texinfo help2man libncurses-dev zlib1g-dev libsqlite3-dev gcc-multilib curl dos2unix unzip wget locales xxd libltdl-dev libgmp-dev libmpfr-dev libarchive-tools libblkid-dev squashfs-tools liblzma-dev
       - name: Fetch and verify inputs, build, inspect and package
-        run: bash ci-build.sh "${{ matrix.variant }}"
+        run: |
+          set -o pipefail
+          bash ci-build.sh "${{ matrix.variant }}" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -100
+      - name: Preserve diagnostic inputs on failure
+        if: failure()
+        run: |
+          mkdir -p diagnostics
+          tail -250 "$RUNNER_TEMP/build.log" > diagnostics/tail.txt
+          grep -Ei 'fatal error|\*\*\*|error:|failed to|not found' "$RUNNER_TEMP/build.log" | tail -100 >> diagnostics/tail.txt || true
+          for image in "$HOME"/asus-build-*/source/trunk/images/"${{ matrix.variant }}"_*.trx; do
+            if test -s "$image"; then cp "$image" diagnostics/unverified-input.bin; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: diagnostics-${{ matrix.variant }}
+          path: diagnostics/
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.variant }}-cb4e232
