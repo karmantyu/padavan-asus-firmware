@@ -3,7 +3,6 @@
 import argparse, hashlib, lzma, os, re, stat, struct, subprocess, tempfile, zlib
 from pathlib import Path
 
-OFFSET = 1247472
 LIMIT = 16187392
 HOME = re.compile(rb"/home/[^/\x00\s]+/(?=(?:asus-build-[A-Za-z0-9]+/|padavan/|RT288x_SDK/))")
 RPATH = {'sbin/'+p for p in ('parted','exportfs','rpc.mountd','rpc.nfsd')}
@@ -18,8 +17,10 @@ def check(b):
     h[4:8] = bytes(4)
     require(magic==0x27051956 and zlib.crc32(h)==crc and h[36:48].rstrip(bytes(1))==b'RT-AC1200GU', 'header')
     require(len(b)==size+64<=LIMIT and zlib.crc32(b[64:])==data_crc, 'size/CRC')
+    OFFSET = struct.unpack_from(">I",b,60)[0]
+    require(64 < OFFSET < len(b) and OFFSET % 16 == 0, "kernel alignment")
     require(h[60:]==struct.pack('>I',OFFSET) and b[OFFSET:OFFSET+4]==b'hsqs', 'layout')
-    require(struct.unpack_from('<I',b,OFFSET+12)[0]==131072 and struct.unpack_from('<H',b,OFFSET+20)[0]==4, 'SquashFS')
+    require(struct.unpack_from('<I',b,OFFSET+12)[0]==262144 and struct.unpack_from('<H',b,OFFSET+20)[0]==4, 'SquashFS')
     kernel = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE)
     code = kernel.decompress(b[64:OFFSET],max_length=32<<20)
     require(kernel.eof and not HOME.search(code), 'kernel')
@@ -101,12 +102,13 @@ def main():
     require(not args.output.exists() and args.source.is_file(),'check input or output')
     image = args.source.read_bytes()
     fs = check(image)
+    OFFSET = len(image) - len(fs)
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
         (d/'in').write_bytes(fs)
         unpack(d/'in',d/'root')
         expected=inventory(d/'root',True)
-        subprocess.run(['mksquashfs',d/'root',d/'out','-comp','xz','-b','131072','-noI',
+        subprocess.run(['mksquashfs',d/'root',d/'out','-comp','xz','-b','262144','-noI',
                         '-noappend','-all-root','-no-exports','-no-xattrs','-nopad','-no-progress',
                         '-processors','2','-mkfs-time',str(struct.unpack_from('<I',fs,8)[0])],check=True)
         result=bytearray(image[:OFFSET])+(d/'out').read_bytes()

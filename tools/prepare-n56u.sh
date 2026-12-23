@@ -20,9 +20,9 @@ def edit(path, old, new):
         raise SystemExit("Unexpected source layout in " + path)
     p.write_text(text.replace(old, new))
 edit('vendors/Mediatek/Makefile',
-     '$(TOOLS_DIR)/mksquashfs_xz/mksquashfs $(ROMFSDIR) $(RAMDISK) -all-root -no-exports -noappend -nopad -noI -no-xattrs',
+     '$(TOOLS_DIR)/mksquashfs_xz/mksquashfs $(ROMFSDIR) $(RAMDISK) -all-root -no-exports -noappend -nopad -noI -no-xattrs -b 256K',
      sys.argv[1]+' $(ROMFSDIR) $(RAMDISK) '+' '.join(sys.argv[2:]))
-edit('libs/libssl/3.5/Makefile','SRC_NAME = openssl-3.5.9','SRC_NAME = openssl-3.5.10')
+
 PY
 file=openssl-3.5.10.tar.gz
 dest=libs/libssl/3.5/$file
