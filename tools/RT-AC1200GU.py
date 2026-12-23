@@ -33,7 +33,7 @@ def clean(path, data):
         return HOME.sub(lambda m: b'/build/'+b'x'*(len(m[0])-8)+b'/',data)
     require(data[:6]==b'\x7fELF\x01\x01' and struct.unpack_from('<H',data,18)[0]==8, path)
     buf = bytearray(data)
-    if path in RPATH:
+    if path in RPATH and path != 'usr/bin/transmission-daemon':
         off = struct.unpack_from('<I',buf,28)[0]
         stride,num = struct.unpack_from('<HH',buf,42)
         dyn, = [struct.unpack_from('<I',buf,p+4)[0] for p in range(off,off+stride*num,stride)
@@ -48,7 +48,7 @@ def clean(path, data):
         struct.pack_into('<II',buf,dyn+8*(len(tags)-1),0,0)
         buf,count = re.subn(rb'/home/[^\x00]+?/source/trunk/stage/lib(?=\x00)',lambda m: bytes(len(m[0])),buf)
         require(count==1,path)
-    # Use equal-length metadata so that string offsets and section sizes stay fixed.
+    # CMake installs transmission-daemon without a search path. The final\n    # readelf check still rejects RPATH and RUNPATH in every listed binary.\n    # Use equal-length metadata so that string offsets and section sizes stay fixed.
     def replace(m):
         return b'/build/'+b'x'*(len(m[0])-8)+b'/'
     buf = HOME.sub(replace,buf)
