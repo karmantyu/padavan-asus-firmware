@@ -10,4 +10,4 @@ Both images include [U2EC](https://github.com/andro0045/padavan-ng/tree/cb4e2323
 
 ## ASUS v1.2.0
 
-The [OpenSSL 3.5.10 source](https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz) is included in the pinned 3.5 recipe. See [Apache License 2.0](LICENSES/Apache-2.0) and the [version and checksum change](tools/prepare-n56u.sh). The AmneziaWG module and wg tool are selected by the RT-N56U profile from the pinned Padavan tree. See the [build instructions](BUILD.md) for packaging changes.
+The [OpenSSL 3.5.10 source](https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz) is included in the pinned 3.5 recipe. See [Apache License 2.0](LICENSES/Apache-2.0) and the [source archive check](tools/prepare-n56u.sh). The AmneziaWG module and wg tool are selected by both profiles from the pinned Padavan tree. See the [build instructions](BUILD.md) for packaging changes.

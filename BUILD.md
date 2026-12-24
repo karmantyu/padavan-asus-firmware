@@ -1,5 +1,19 @@
 # Build and verify
 
+## Build both profiles
+
+Run [ASUS Padavan candidate builds](https://github.com/karmantyu/padavan-asus-firmware/actions/workflows/asus.yml) manually on main, or install the workflow dependencies on Ubuntu 24.04 and run the following commands as an ordinary user from the project root.
+
+```bash
+bash ci-build.sh RT-N56U
+bash ci-build.sh RT-AC1200GU
+(cd dist && sha256sum -c RT-N56U-SHA256SUMS && sha256sum -c RT-AC1200GU-SHA256SUMS)
+```
+
+Start with an empty dist directory. The AC profile also covers the tested RT-AC57U v1 H/W A upgrade path. The wrapper downloads the pinned source and toolchain and retains the compiled worktree under your home directory.
+
+## Using an existing checkout
+
 Use a Linux build host with the [Padavan-NG sources](https://github.com/andro0045/padavan-ng/tree/cb4e2323a50cdffd55db78d872bec49142e60dfb), upstream build dependencies, a compatible built Padavan mipsel-linux-uclibc toolchain, Bash, Python 3, binutils and XZ-enabled squashfs-tools. The checkout must contain the commit in UPSTREAM. Run as an ordinary user from this repository. For RT-N56U prepare the extended XZ tools below first.
 
 ```bash
@@ -22,6 +36,8 @@ The [preparation script](tools/prepare-n56u.sh) tests the packer, uses the upstr
 
 The RT-N56U postprocessor removes known host paths and NFS RPATH entries. It expects a neutral kernel builder string or a matching fixed-width field. Repacking the latter requires PADAVAN_LZMA pointing to the matching LZMA encoder (26.06 for this release). It checks the original compressed bytes before changing the two builder strings. The AC tool retains its original kernel payload.
 
-Both tools check firmware size, header, CRC and filesystem contents. Stop on unexpected layouts. The RT-N56U packaging step was verified against the uploaded test image. The consolidated wrapper has not been run end to end. Build times, paths and toolchain differences can change hashes. SHA256SUMS covers the distributed TRX files.
+Both tools check firmware size, header, CRC and filesystem contents. Stop on unexpected layouts. The [RT-N56U job](https://github.com/karmantyu/padavan-asus-firmware/actions/runs/51416635526/job/158874254761) built and packaged the image successfully. Build times, paths and toolchain differences can change hashes. SHA256SUMS covers the distributed TRX files.
 
-The AC build uses upstream 256 KiB blocks. The v1.2.0 AC TRX was finalized with tools/RT-AC1200GU.py and squashfs-tools 4.6.1 after the original packaging step failed. The corrected script checks for remaining runtime search paths. See ci-build.sh for input verification.
+## RT-AC1200GU v1.2.0
+
+The AC build uses upstream 256 KiB blocks. The v1.2.0 AC TRX was finalized with tools/RT-AC1200GU.py and squashfs-tools 4.6.1 after the original packaging step failed. The corrected script checks for remaining runtime search paths. The [publication run](https://github.com/karmantyu/padavan-asus-firmware/actions/runs/51514926674) verified both final hashes. See [ci-build.sh](ci-build.sh) for input verification.

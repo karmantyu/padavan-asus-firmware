@@ -6,11 +6,11 @@ Ez az útmutató már működő, azonos célmodellre készült Padavan frissít�
 
 | Router | Választandó fájl |
 |---|---|
-| RT-N56U v1 | RT-N56U_Padavan_cb4e232.trx |
-| RT-AC1200GU v1 | RT-AC1200GU_Padavan_cb4e232.trx |
-| RT-AC57U v1, H/W A, már RT-AC1200GU Padavannal | RT-AC1200GU_Padavan_cb4e232.trx |
+| RT-N56U v1 | [RT-N56U_Padavan_cb4e232.trx](https://github.com/karmantyu/padavan-asus-firmware/releases/download/v1.2.0/RT-N56U_Padavan_cb4e232.trx) |
+| RT-AC1200GU v1 | [RT-AC1200GU_Padavan_cb4e232.trx](https://github.com/karmantyu/padavan-asus-firmware/releases/download/v1.2.0/RT-AC1200GU_Padavan_cb4e232.trx) |
+| RT-AC57U v1, H/W A, már RT-AC1200GU Padavannal | [RT-AC1200GU_Padavan_cb4e232.trx](https://github.com/karmantyu/padavan-asus-firmware/releases/download/v1.2.0/RT-AC1200GU_Padavan_cb4e232.trx) |
 
-A készítő mindkét változatot telepítette és működőképesnek találta.
+A v1.2.0 mindkét képe OpenSSL 3.5.10-et tartalmaz. A készítő mindkét változatot telepítette és működőképesnek találta.
 
 RT-AC57U esetén csak a fenti hardverváltozattal és frissítési útvonallal van tapasztalat.
 

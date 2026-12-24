@@ -1,27 +1,23 @@
-# ASUS Padavan cb4e232 · RT-N56U v1 and RT-AC1200GU v1 · v1.2.0
+# ASUS RT-N56U and RT-AC1200GU with Padavan
 
-Padavan 3.4.4.0-106 from [cb4e2323a](https://github.com/andro0045/padavan-ng/tree/cb4e2323a50cdffd55db78d872bec49142e60dfb). The maintainer installed both images and reported normal operation. Individual services have not all been tested.
+[v1.2.0](https://github.com/karmantyu/padavan-asus-firmware/releases/tag/v1.2.0) · [Magyar telepítés](TELEPITES.md) · [Build guide](BUILD.md) · [Sources and notices](NOTICES.md)
 
-- **RT-N56U v1** uses the RT-N56U image with 1 MiB XZ blocks. Size 7,849,368 bytes.
-- **RT-AC1200GU v1** uses the RT-AC1200GU image with 256 KiB XZ blocks. Size 14,131,612 bytes. Tested on **RT-AC57U v1 H/W A** already running the RT-AC1200GU target. Other AC57U revisions are excluded.
-- Both include OpenSSL 3.5.10 and AmneziaWG. Compared with v1.0.0, the AC image retains all 346 program directory entries, 127 kernel modules and 122 ASP pages. Larger SquashFS blocks account for the smaller image.
-- The AC image was packaged offline from the compiled GitHub Actions output after adapting the cleanup step to Transmission's CMake build.
+**Padavan 3.4.4.0-106** · [cb4e2323a](https://github.com/andro0045/padavan-ng/tree/cb4e2323a50cdffd55db78d872bec49142e60dfb) · OpenSSL 3.5.10
 
-Upgrade only a matching Padavan installation. Back up settings, internal storage and user data, keep a recovery image available and use wired LAN. Verify the selected TRX before flashing.
+For routers already running Padavan with the matching target. Check the hardware revision before downloading.
 
-[Magyar telepítés](https://github.com/karmantyu/padavan-asus-firmware/blob/v1.2.0/TELEPITES.md) · [Sources and notices](https://github.com/karmantyu/padavan-asus-firmware/blob/v1.2.0/NOTICES.md) · [Build guide](https://github.com/karmantyu/padavan-asus-firmware/blob/v1.2.0/BUILD.md)
+| Hardware | Firmware | Bytes |
+|---|---|---:|
+| RT-N56U v1 | [RT-N56U_Padavan_cb4e232.trx](https://github.com/karmantyu/padavan-asus-firmware/releases/download/v1.2.0/RT-N56U_Padavan_cb4e232.trx) | 7,849,368 |
+| RT-AC1200GU v1 · RT-AC57U v1 H/W A¹ | [RT-AC1200GU_Padavan_cb4e232.trx](https://github.com/karmantyu/padavan-asus-firmware/releases/download/v1.2.0/RT-AC1200GU_Padavan_cb4e232.trx) | 14,131,612 |
 
-## SHA-256
+¹ Use the RT-AC1200GU file on **RT-AC57U v1 H/W A** only when it already runs the RT-AC1200GU Padavan target. Other revisions are outside this release.
 
-```text
-3665a1f6bb49f914e3bfc1897011215ed3d135d864870b092a794505251c4eeb  RT-AC1200GU_Padavan_cb4e232.trx
-1112ac7efe3fce2e49e362324f1d742bc623df435047a52d1b75175717d655ca  RT-N56U_Padavan_cb4e232.trx
-```
+The maintainer installed both images and reported normal operation. Individual services have not all been tested. Verify the selected file against [SHA256SUMS](https://github.com/karmantyu/padavan-asus-firmware/releases/download/v1.2.0/SHA256SUMS) before flashing. Back up settings, internal storage and user data, and keep a recovery image available.
 
-[Release assets](https://github.com/karmantyu/padavan-asus-firmware/releases/tag/v1.2.0)
+[Release notes](RELEASE.md) · [ASUS-Padavan-profiles.zip](https://github.com/karmantyu/padavan-asus-firmware/releases/download/v1.2.0/ASUS-Padavan-profiles.zip)
 
 ## Services present in the images
-
 
 | Component | RT-N56U | RT-AC1200GU |
 |---|---|---|
@@ -41,4 +37,4 @@ Presence does not imply a service is running. Keep management interfaces on a tr
 4. Connect by wired LAN. Under **Administration → Firmware Upgrade**, select the verified TRX. Stop if the firmware check rejects the file. Maintain power until the router has restarted.
 5. Check LAN, both wireless bands and the services you use. Keep the backup until you have verified normal operation.
 
-See the [RT-N56U release notes](RELEASE.md) for the exact changes after hardware testing. The repository contains build profiles and packaging tools. Firmware downloads are under Releases.
+The AC image retains all 346 program directory entries, 127 kernel modules and 122 ASP pages from v1.0.0. Switching from 128 KiB to 256 KiB XZ blocks accounts for the smaller image.
