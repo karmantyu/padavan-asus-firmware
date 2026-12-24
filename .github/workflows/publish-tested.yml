@@ -1,0 +1,46 @@
+name: Publish verified v1.2.0
+on:
+  push:
+    branches: [release/v1.2.0]
+    paths: ['.github/workflows/publish-tested.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.repository == 'karmantyu/padavan-asus-firmware'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the tested artifacts and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir upload
+          fetch() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$1/zip" > "$1.zip"
+            echo "$2  $1.zip" | sha256sum -c -
+            unzip -q "$1.zip" -d "$1"
+          }
+          fetch 17699886832 5a85407a2b63be2c7a24b9211cf7dcd9251dc4067a8b18fb1876bacbbe9ea990
+          fetch 17702387544 46742cd4caceb09a48db68f794aef24202a142374607b2ce62bb2c4674d5ca3a
+          cp 17699886832/*.trx upload/
+          echo 'd40d69a11bc2f48a635d8cb346265f233cf182b2f3f5c07f2d763dbfb2c4c655  17702387544/unverified-input.bin' | sha256sum -c -
+          pkg() {
+            curl --retry 3 -fsSL "https://deb.debian.org/debian/pool/main/$1" -o pkg.deb
+            echo "$2  pkg.deb" | sha256sum -c -
+            dpkg-deb -x pkg.deb localtools
+          }
+          pkg s/squashfs-tools/squashfs-tools_4.6.1-1_amd64.deb 0e185122f5858132bbc709e26228ba28cf7f0c41f6ed26e3f55f518f2a53b59d
+          pkg x/xz-utils/liblzma5_5.8.1-1+deb13u2_amd64.deb b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec
+          pkg l/lzo2/liblzo2-2_2.10-3+b1_amd64.deb f3032201fe2928a87e13f05ce256ff3ac2a7860c7e594dc51ae6d7348a4466ce
+          PATH="$PWD/localtools/usr/bin:$PATH" LD_LIBRARY_PATH="$PWD/localtools/usr/lib/x86_64-linux-gnu:$PWD/localtools/lib/x86_64-linux-gnu" python3 tools/RT-AC1200GU.py 17702387544/unverified-input.bin upload/RT-AC1200GU_Padavan_cb4e232.trx
+          cp SHA256SUMS upload/
+          zip -qr upload/ASUS-Padavan-profiles.zip configs LICENSES NOTICES.md BUILD.md TELEPITES.md UPSTREAM SHA256SUMS
+          (cd upload && test "$(ls *.trx | wc -l)" = 2 && sha256sum -c SHA256SUMS)
+          gh release create 'v1.2.0' --draft --target "$GITHUB_SHA" --title 'ASUS Padavan cb4e232 · RT-N56U v1 and RT-AC1200GU v1 · v1.2.0' --notes-file RELEASE.md  upload/*
+          gh release edit 'v1.2.0' --draft=false --latest
