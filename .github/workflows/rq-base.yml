@@ -24,7 +24,9 @@ jobs:
           set -o pipefail
           bash ci-build.sh "RT-AC1200GU" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -100
           unsquashfs -ll -o "$(python3 -c 'import struct,sys; print(struct.unpack_from(">I",open(sys.argv[1],"rb").read(),60)[0])' dist/*.trx)" dist/*.trx > dist/inventory.txt
-          if grep -E '/(aria2c|transmission-daemon) diagnostic inputs on failure
+          if grep -E '/(aria2c|transmission-daemon).txt; then exit 1; fi
+          stat -c %s dist/*.trx
+      - name: Preserve diagnostic inputs on failure
         if: failure()
         run: |
           mkdir -p diagnostics
