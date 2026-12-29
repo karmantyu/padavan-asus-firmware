@@ -1,7 +1,7 @@
-name: rqbit MIPSEL WebUI
+name: rqbit USB Test 2
 on:
   push:
-    branches: [build/rqbit-ac57u]
+    branches: [build/rqbit-usb-test2]
     paths: ['rqbit/**', '.github/workflows/rqbit.yml']
 permissions:
   contents: read
@@ -40,6 +40,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rqbit-mipsel-webui
+          name: rqbit-cli-usb-test2
           path: out/
           if-no-files-found: warn
