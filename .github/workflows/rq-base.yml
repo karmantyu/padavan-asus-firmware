@@ -1,0 +1,68 @@
+name: AC57U rqbit sizing baseline
+on:
+  push:
+    branches: [build/rqbit-ac57u]
+    paths: ['.github/workflows/rq-base.yml', 'configs/RT-AC1200GU.config','tools/RT-AC1200GU.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        timeout-minutes: 8
+        run: |
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15 update -qq
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=15 -o Acquire::http::Timeout=15 install -y --no-install-recommends autoconf automake autopoint cmake bison build-essential flex gawk gettext git gperf libtool libtool-bin pkg-config fakeroot kmod cpio doxygen texinfo help2man libncurses-dev zlib1g-dev libsqlite3-dev gcc-multilib curl dos2unix unzip wget locales xxd libltdl-dev libgmp-dev libmpfr-dev libarchive-tools libblkid-dev squashfs-tools liblzma-dev
+      - name: Fetch and verify inputs, build, inspect and package
+        run: |
+          set -o pipefail
+          bash ci-build.sh "RT-AC1200GU" 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -100
+          unsquashfs -ll -o "$(python3 -c 'import struct,sys; print(struct.unpack_from(">I",open(sys.argv[1],"rb").read(),60)[0])' dist/*.trx)" dist/*.trx > dist/inventory.txt
+          if grep -E '/(aria2c|transmission-daemon) diagnostic inputs on failure
+        if: failure()
+        run: |
+          mkdir -p diagnostics
+          tail -250 "$RUNNER_TEMP/build.log" > diagnostics/tail.txt
+          grep -Ei 'fatal error|\*\*\*|error:|failed to|not found' "$RUNNER_TEMP/build.log" | tail -100 >> diagnostics/tail.txt || true
+          for image in "$HOME"/asus-build-*/source/trunk/images/"RT-AC1200GU"_*.trx; do
+            if test -s "$image"; then cp "$image" diagnostics/unverified-input.bin; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: diagnostics-RT-AC1200GU
+          path: diagnostics/
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ac57u-sizing-base
+          path: dist/
+          if-no-files-found: error
+ dist/inventory.txt; then exit 1; fi
+          stat -c %s dist/*.trx
+      - name: Preserve diagnostic inputs on failure
+        if: failure()
+        run: |
+          mkdir -p diagnostics
+          tail -250 "$RUNNER_TEMP/build.log" > diagnostics/tail.txt
+          grep -Ei 'fatal error|\*\*\*|error:|failed to|not found' "$RUNNER_TEMP/build.log" | tail -100 >> diagnostics/tail.txt || true
+          for image in "$HOME"/asus-build-*/source/trunk/images/"RT-AC1200GU"_*.trx; do
+            if test -s "$image"; then cp "$image" diagnostics/unverified-input.bin; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: diagnostics-RT-AC1200GU
+          path: diagnostics/
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ac57u-sizing-base
+          path: dist/
+          if-no-files-found: error

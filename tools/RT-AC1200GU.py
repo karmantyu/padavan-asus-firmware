@@ -6,7 +6,7 @@ from pathlib import Path
 LIMIT = 16187392
 HOME = re.compile(rb"/home/[^/\x00\s]+/(?=(?:asus-build-[A-Za-z0-9]+/|padavan/|RT288x_SDK/))")
 RPATH = {'sbin/'+p for p in ('parted','exportfs','rpc.mountd','rpc.nfsd')}
-RPATH.add("usr/bin/transmission-daemon")
+
 def require(cond, msg):
     if not cond:
         raise ValueError(msg)
