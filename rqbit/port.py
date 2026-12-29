@@ -6,6 +6,9 @@ def edit(path, old, new):
     assert old in s, (path, old)
     p.write_text(s.replace(old,new))
 def dep(crate,line):
+    if crate=='librqbit-utp-0.7.0':
+        with open(crate+'/Cargo.toml','a') as f: f.write('\n[dependencies]\n'+line+'\n')
+        return
     edit(crate+'/Cargo.toml','[dependencies]\n','[dependencies]\n'+line+'\n')
 utp='librqbit-utp-0.7.0'
 edit('Cargo.toml','librqbit-utp = "0.7"','librqbit-utp = { path = "'+utp+'" }')

@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
-export STAGING_DIR=$(realpath openwrt-toolchain-*/toolchain-*)
+export STAGING_DIR=$(dirname "$(dirname "$(find "$PWD"/openwrt-toolchain-* -name mipsel-openwrt-linux-musl-gcc | head -1)")")
+ls "$STAGING_DIR/bin" | head -20
 export PATH="$STAGING_DIR/bin:$PATH"
 export CC_mipsel_unknown_linux_musl=mipsel-openwrt-linux-musl-gcc
 export AR_mipsel_unknown_linux_musl=mipsel-openwrt-linux-musl-ar
