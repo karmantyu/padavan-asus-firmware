@@ -6,7 +6,10 @@ export PATH="$STAGING_DIR/bin:$PATH"
 export CC_mipsel_unknown_linux_musl=mipsel-openwrt-linux-musl-gcc
 export AR_mipsel_unknown_linux_musl=mipsel-openwrt-linux-musl-ar
 export CARGO_TARGET_MIPSEL_UNKNOWN_LINUX_MUSL_LINKER=$CC_mipsel_unknown_linux_musl
-export CARGO_TARGET_MIPSEL_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C link-self-contained=no -C target-feature=+crt-static -C relocation-model=static -C link-arg=-static -C link-arg=-latomic"
+# Rust musl requests -lunwind. Use the MT7621 toolchain's static GCC unwinder.
+mkdir -p "$PWD/links"
+echo 'GROUP ( -lgcc_eh -lgcc -lc )' > links/libunwind.a
+export CARGO_TARGET_MIPSEL_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-L native=$PWD/links -C link-self-contained=no -C target-feature=+crt-static -C relocation-model=static -C link-arg=-static -C link-arg=-latomic -C link-arg=-lgcc -C link-arg=-lc"
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_STRIP=symbols CARGO_PROFILE_RELEASE_PANIC=abort
 export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_OPT_LEVEL=0
 $CC_mipsel_unknown_linux_musl --version

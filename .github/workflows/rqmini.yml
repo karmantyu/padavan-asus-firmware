@@ -2,7 +2,7 @@ name: rqbit compact WebUI
 on:
   push:
     branches: [build/rqbit-ac57u]
-    paths: ['mini/**', '.github/workflows/rqmini.yml']
+    paths: ['mini/**','rqbit/cross.sh','rqbit/port.py', '.github/workflows/rqmini.yml']
 permissions:
   contents: read
 jobs:
