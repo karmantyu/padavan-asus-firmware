@@ -1,0 +1,18 @@
+[package]
+name = "rqbit"
+version.workspace = true
+edition = "2024"
+license = "Apache-2.0"
+autobins = false
+[[bin]]
+name = "rqbit"
+path = "src/main.rs"
+[features]
+webui = ["librqbit/webui"]
+rust-tls = ["librqbit/rust-tls"]
+[dependencies]
+anyhow.workspace = true
+librqbit = {workspace=true, features=["http-api","tracing-subscriber-utils"]}
+librqbit-dualstack-sockets.workspace = true
+rustls = {version="0.23",default-features=false,features=["ring","std","tls12"]}
+tokio = { workspace=true,features=["rt-multi-thread","signal","macros"] }
