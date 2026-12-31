@@ -12,6 +12,11 @@ git -C "$repo" worktree add --detach "$run/source" "$rev"
 cd "$run/source"
 if [[ ! -e toolchain/out ]]; then ln -s "$tc" toolchain/out; fi
 test "$(realpath toolchain/out)" = "$tc"
+if [[ $model == RT-AC1200GU ]]; then
+    git apply "$here/ac/manager.patch"
+    python3 "$here/ac/prepare.py"
+    "$tc/bin/mipsel-linux-uclibc-gcc" -std=gnu99 -Os -s -o "$run/qbt-folder" "$here/ac/qbt-folder.c"
+fi
 cd trunk
 cp "$here/configs/$model.config" .config
 die(){ echo "$*" >&2; exit 1; }

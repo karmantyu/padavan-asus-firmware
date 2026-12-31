@@ -14,8 +14,11 @@ git -C "$base" checkout -q --detach FETCH_HEAD
 test "$(git -C "$base" rev-parse HEAD)" = "$rev"
 (
  cd "$work"
- curl --retry 3 -fLsS https://github.com/andro0045/padavan-ng/releases/download/release-2026.12.13_18.05.24/toolchain_uClibc-ng-1.0.60.tar.xz -o tc.xz
- echo '18ad6512f046fa344c510a3878bf26e002d2da1f36ed10caa06097db72651933  tc.xz' | sha256sum -c -
+ curl --retry 3 -fLsS https://github.com/andro0045/padavan-ng/releases/download/release-2026.12.28_10.41.53/toolchain_uClibc-ng-1.0.61.tar.xz -o tc.xz
+ digest=$(curl -fsSL --retry 4 https://api.github.com/repos/andro0045/padavan-ng/releases/tags/release-2026.12.28_10.41.53 | jq -er '.assets[]|select(.name=="toolchain_uClibc-ng-1.0.61.tar.xz")|.digest')
+ echo "$digest"
+ echo "${digest#sha256:}  tc.xz"|sha256sum -c -
+ tar tJf "$base/trunk/libs/libav/ffmpeg-4.4.9.tar.xz" | sed -n '1p'
  tar xJf tc.xz -C "$base"
 )
 export KBUILD_BUILD_USER=build KBUILD_BUILD_HOST=padavan-linux
@@ -29,8 +32,9 @@ bash build.sh "$variant" "$base" "$base/toolchain/out" 2>&1 | tee "$work/log"
 run=$(sed -n 's/^Work directory //p' "$work/log")
 test -s "$run/$variant.rebuilt.trx"
 mkdir -p dist
-cp "$run/$variant.rebuilt.trx" "dist/${variant}_Padavan_cb4e232.trx"
+if [[ $variant == RT-AC1200GU ]]; then cp "$run/qbt-folder" dist/; fi
+cp "$run/$variant.rebuilt.trx" "dist/${variant}_Padavan_e4f4800.trx"
 cp "$run/source/trunk/.config" "dist/$variant.config"
 cp "$run/source/trunk/linux-3.4.x/.config" "dist/$variant.kernel.config"
 grep -x 'CONFIG_AMNEZIAWG=m' "dist/$variant.kernel.config"
-(cd dist && sha256sum *.trx *.config > SHA256SUMS && sha256sum -c SHA256SUMS)
+(cd dist && sha256sum * > SHA256SUMS && sha256sum -c SHA256SUMS)

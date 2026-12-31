@@ -1,7 +1,7 @@
 name: ASUS Padavan candidate builds
 on:
   push:
-    branches: [build/cb4e232]
+    branches: ['build/base107*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +43,6 @@ jobs:
           retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.variant }}-cb4e232
+          name: base-${{ matrix.variant }}-e4f4800
           path: dist/
           if-no-files-found: error
