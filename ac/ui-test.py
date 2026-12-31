@@ -56,12 +56,21 @@ with sync_playwright() as pw:
     r.fulfill(body='<meta charset=utf-8><link href="/bootstrap.min.css" rel="stylesheet"><link href="/main.css" rel="stylesheet"><script src="/jquery.js"></script><script>var $j=jQuery.noConflict(),applied=0;function validForm(){return true;}function showLoading(){}'+handler+'</script><form name="form" style="width:725px"><input type=hidden name=action_mode><input type=hidden name=current_page><input type=hidden name=next_page>'+panel+'</form><script>document.form.submit=function(){applied++}</script><button id="apply" onclick="applyRule()">Apply</button>',content_type='text/html')
  p.route('**/*',serve)
  p.goto('http://padavan.test/')
+ assert not p.get_by_text('Apply access settings',exact=True).count()
+ for sel in ['#rq_random']:
+    assert p.locator(sel).evaluate("""box=>{
+      const range=document.createRange()
+      range.selectNodeContents(box.nextSibling)
+      const t=range.getBoundingClientRect(), c=box.getBoundingClientRect()
+      return t.left>=c.right && t.top<c.bottom && t.bottom>c.top
+    }"""),sel
+ p.check('#rq_random')
  p.fill('#rq_0','3300')
  p.fill('#rq_1','4241')
  p.fill('#rq_2','4241')
  p.click('#apply')
  p.wait_for_function('applied===1')
- assert sent[-1].startswith('0::61646d696e::3300:4241:4241:')
+ assert sent[-1].startswith('0::61646d696e:0:3300:4241:4241:')
  p.reload()
  p.wait_for_function("document.getElementById('rq_0').value==='3300'")
  assert not p.locator('#rq_buffers').is_visible()
