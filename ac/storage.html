@@ -1,0 +1,40 @@
+<table class="table" id="rq_storage" style="display:none">
+<tr><th colspan="2" style="background-color:#E3E3E3">rqbit storage</th></tr>
+<tr><th style="width:20%">Router</th><td><div id="rq_flash"></div><button id="rq_check" type="button">Refresh</button> <small id="rq_msg" role="status"></small></td></tr>
+<tr><th>Selected USB</th><td id="rq_space"></td></tr>
+<tr><th>Local backup</th><td><div id="rq_backup"></div>
+<button type="button" disabled id="rq_copy">Backup settings</button>
+<button type="button" disabled id="rq_restore">Restore settings</button>
+<div>Stop rqbit first. One copy in /etc/storage, including credentials. Back up USB sessions and downloads separately.</div></td></tr>
+<tr><th>Entware</th><td id="rq_legacy"></td></tr>
+</table>
+<script>
+(function($){$(function(){
+ if(!login_safe())return;
+ var t=$('#rq_storage').show(),msg=$('#rq_msg');
+ function lock(){t.find('button').prop('disabled',true);}
+ function fail(){msg.text('Storage request failed. Refresh to retry.');$('#rq_check').prop('disabled',false);}
+ function send(op,value){return $.ajax({type:'POST',url:'/qbt.cgi',headers:{'X-Padavan-Qbt':'1'},dataType:'text',data:{op:'rq_'+op,value:value}}).fail(fail);}
+ function size(k){return k>=1048576?(k/1048576).toFixed(2)+' GiB':k>=1024?(k/1024).toFixed(2)+' MiB':k+' KiB';}
+ function refresh(note){
+    lock();msg.text('Refreshing…');
+    send('list','a800').done(function(data){
+      var s={};$.each(data.split('\n'),function(_,l){var pair=l.split('=');s[pair[0]]=pair[1];});
+      if(!s.done){fail();return;}
+      $('#rq_flash').text((s.flash?'Storage partition '+size(+s.flash)+' · ':'')+(s.profile?'Settings '+s.profile+' bytes':'No saved settings'));
+      $('#rq_space').text(s.total?'Total '+size(+s.total)+' · Used '+size(+s.used)+' · Available '+size(+s.free)+' · Sessions and logs '+size(+s.sessions||0):'No saved writable drive online');
+      $('#rq_backup').text(s.snapshot?'Saved':'No backup');
+      $('#rq_legacy').text(s.mounted?'Active /opt':s.legacy?'Detected on selected USB drive':'Not detected');
+      $('#rq_check').prop('disabled',false);
+      $('#rq_copy').prop('disabled',!s.ready||!s.profile);
+      $('#rq_restore').prop('disabled',!s.ready||!s.snapshot);
+      msg.text(note||'Updated '+new Date().toLocaleTimeString());
+    });
+ }
+ function action(code){lock();msg.text('Saving…');send('folder',code).done(function(x){refresh($.trim(x)==='accepted'?(code==='a801'?'Settings backed up':'Settings restored'):'Failed. Check storage and stop rqbit.');});}
+ $('#rq_check').click(function(){refresh();});
+ $('#rq_copy').click(function(){if(confirm('Replace local rqbit settings backup?'))action('a801');});
+ $('#rq_restore').click(function(){if(prompt('Overwrite current settings? Type RESTORE')==='RESTORE')action('a802');});
+ refresh();
+});})($j);
+</script>

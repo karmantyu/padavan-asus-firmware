@@ -1,0 +1,60 @@
+name: AC1200GU 107 rqbit integration
+on:
+  push:
+    branches: ['build/ac107-rq*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52952213772
+          name: base-RT-AC1200GU-e4f4800
+          path: base
+      - name: Verify ASUS base and extract the published static MIPS rqbit
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y squashfs-tools liblzma-dev qemu-user python3-venv
+          (cd base && sha256sum -c SHA256SUMS)
+          curl -fsSL --retry 4 https://github.com/karmantyu/padavan-mi-r3g-qbittorrent/releases/download/dual-v1.0.0/MI-R3G-Dual-v1.0.0-standard.trx -o mi.trx
+          echo '1e5a444a365a72c8035e30191d5778fbe12db2b1731366b7b375d10f124d592f  mi.trx' | sha256sum -c -
+          mkdir client
+          unsquashfs -cat -o 1310720 mi.trx usr/bin/rqbit >client/rqbit
+          chmod +x client/rqbit base/qbt-folder
+          echo '0fbd2f417dfc80f06cb3460d0caac37f21803401b1b84335f2063d411da4dae2  client/rqbit' | sha256sum -c -
+          file client/rqbit
+          qemu-mipsel client/rqbit --version
+          gcc -Wall -O2 -shared -fPIC ac/xz-size.c -ldl -llzma -o xz-size.so
+          sh -n ac/rq-manager.sh
+          for file in ac/*.js; do node --check "$file"; done
+      - name: Fit, unpack and verify the complete ASUS image
+        run: |
+          python3 -u ac/pack.py
+          for app in flock mknod stat md5sum awk du; do qemu-mipsel -L optroot optroot/bin/busybox --list | grep -x "$app"; done
+          rc=0
+          qemu-mipsel -L optroot base/qbt-folder path /tmp '' || rc=$?
+          test "$rc" = 1
+      - name: Exercise Padavan UI and settings
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q playwright==1.51.0
+          CHROME="$(command -v google-chrome)" .venv/bin/python ac/ui-test.py
+      - name: Exercise MIPS CLI, USB, simulated flash commits, Fast Resume and watchdog
+        run: |
+          CERT="$PWD/optroot/etc_ro/ca-certificates.crt" FOLDER=ac/qbt-folder.c python3 -u ac/test.py
+          cp base/*.config ac/README.md dist/
+          (cd dist && sha256sum *.trx *.config manifest.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AC107-rqbit
+          path: dist/
+          if-no-files-found: error
