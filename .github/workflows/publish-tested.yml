@@ -1,46 +1,57 @@
-name: Publish verified v1.2.0
+name: Publish tested ASUS v1.3.0
 on:
   push:
-    branches: [release/v1.2.0]
-    paths: ['.github/workflows/publish-tested.yml']
+    branches: ['publish/asus-130']
 permissions:
   contents: write
   actions: read
 jobs:
   publish:
-    if: github.repository == 'karmantyu/padavan-asus-firmware'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    env:
+      TARGET: 34474bc34b3c559ef3a2197fceb85d610eb4eb37
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ env.TARGET }}
           persist-credentials: false
-      - name: Verify the tested artifacts and publish
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52952213772
+          name: base-RT-N56U-e4f4800
+          path: n56
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52954557197
+          name: AC107-rqbit
+          path: final
+      - name: Verify the two original files
+        run: |
+          set -eu
+          (cd n56 && sha256sum -c SHA256SUMS)
+          (cd final && sha256sum -c SHA256SUMS)
+          mkdir assets
+          cp n56/RT-N56U_Padavan_e4f4800.trx assets/RT-N56U_Padavan_107.trx
+          cp final/RT-AC1200GU_Padavan_107_rqbit.trx SHA256SUMS assets/
+          (cd assets && sha256sum -c SHA256SUMS)
+          zip -j assets/ASUS-Padavan-profiles.zip n56/*.config final/*.config BUILD.md TELEPITES.md NOTICES.md RELEASE.md SHA256SUMS
+          unzip -t assets/ASUS-Padavan-profiles.zip
+      - name: Stage and publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          mkdir upload
-          fetch() {
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$1/zip" > "$1.zip"
-            echo "$2  $1.zip" | sha256sum -c -
-            unzip -q "$1.zip" -d "$1"
+          gh release create v1.3.0 assets/* --draft --target "$TARGET" --title 'ASUS Padavan 3.4.4.0-107 · RT-N56U and RT-AC1200GU / AC57U · v1.3.0' --notes-file RELEASE.md
+          verify() {
+            gh release download v1.3.0 -D "$1"
+            (cd "$1" && sha256sum -c ../SHA256SUMS)
+            for f in assets/*; do cmp "$f" "$1/${f##*/}"; done
           }
-          fetch 17699886832 5a85407a2b63be2c7a24b9211cf7dcd9251dc4067a8b18fb1876bacbbe9ea990
-          fetch 17702387544 46742cd4caceb09a48db68f794aef24202a142374607b2ce62bb2c4674d5ca3a
-          cp 17699886832/*.trx upload/
-          echo 'd40d69a11bc2f48a635d8cb346265f233cf182b2f3f5c07f2d763dbfb2c4c655  17702387544/unverified-input.bin' | sha256sum -c -
-          pkg() {
-            curl --retry 3 -fsSL "https://deb.debian.org/debian/pool/main/$1" -o pkg.deb
-            echo "$2  pkg.deb" | sha256sum -c -
-            dpkg-deb -x pkg.deb localtools
-          }
-          pkg s/squashfs-tools/squashfs-tools_4.6.1-1_amd64.deb 0e185122f5858132bbc709e26228ba28cf7f0c41f6ed26e3f55f518f2a53b59d
-          pkg x/xz-utils/liblzma5_5.8.1-1+deb13u2_amd64.deb b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec
-          pkg l/lzo2/liblzo2-2_2.10-3+b1_amd64.deb f3032201fe2928a87e13f05ce256ff3ac2a7860c7e594dc51ae6d7348a4466ce
-          PATH="$PWD/localtools/usr/bin:$PATH" LD_LIBRARY_PATH="$PWD/localtools/usr/lib/x86_64-linux-gnu:$PWD/localtools/lib/x86_64-linux-gnu" python3 tools/RT-AC1200GU.py 17702387544/unverified-input.bin upload/RT-AC1200GU_Padavan_cb4e232.trx
-          cp SHA256SUMS upload/
-          zip -qr upload/ASUS-Padavan-profiles.zip configs LICENSES NOTICES.md BUILD.md TELEPITES.md UPSTREAM SHA256SUMS
-          (cd upload && test "$(ls *.trx | wc -l)" = 2 && sha256sum -c SHA256SUMS)
-          gh release create 'v1.2.0' --draft --target "$GITHUB_SHA" --title 'ASUS Padavan cb4e232 · RT-N56U v1 and RT-AC1200GU v1 · v1.2.0' --notes-file RELEASE.md  upload/*
-          gh release edit 'v1.2.0' --draft=false --latest
+          verify draft
+          gh release edit v1.3.0 --draft=false --latest
+          verify public
+          gh release view v1.3.0 --json url,isDraft,isPrerelease,tagName
+          gh api "repos/$GH_REPO/git/ref/tags/v1.3.0" --jq .object.sha | grep -Fx "$TARGET"
